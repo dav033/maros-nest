@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 import { AppModule } from './app.module';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
+import { httpAccessLog } from './common/middleware/http-access-log.middleware';
 
 function parseCorsOrigins(value: string): string[] {
   return value
@@ -67,6 +68,9 @@ async function bootstrap() {
     maxAge: 86400,
     optionsSuccessStatus: 204,
   });
+
+  // One structured log line per finished request (traffic trace)
+  app.use(httpAccessLog);
 
   // Global exception filter
   app.useGlobalFilters(new GlobalExceptionFilter());
