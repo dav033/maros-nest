@@ -96,7 +96,7 @@ export function registerQboWriteTools(server: McpServer, deps: McpToolDeps) {
   registerMcpTool(
     server,
     'qbo_preview_bill_from_scan',
-    'Muestra el Bill que saldría de un invoice scan (proveedor, fechas, número, línea de gasto) y todo lo que lo bloquea (proveedor sin emparejar, cuenta sin elegir, ya registrada, sin total o fecha) y si ya existe un Bill con ese número para el proveedor. NO crea nada en QuickBooks: la creación aún no está habilitada hasta confirmar las reglas contables. La cuenta de gasto nunca se adivina: hay que pasarla en accountId.',
+    'Muestra el Bill que saldría de un invoice scan (proveedor, fechas, número, línea de gasto) y todo lo que lo bloquea (proveedor sin emparejar, cuenta sin elegir, ya registrada, sin total o fecha) y si ya existe un Bill con ese número para el proveedor. NO crea nada en QuickBooks. Para crear el Bill (con propuesta de cuenta y proyecto, adjunto y protección contra duplicados) usa qbo_create_bill. La cuenta de gasto nunca se adivina: hay que pasarla en accountId.',
     {
       invoiceScanId: z.string().uuid().describe('ID del document scan'),
       accountId: qboId.optional().describe('Id de la cuenta de gasto en QuickBooks'),

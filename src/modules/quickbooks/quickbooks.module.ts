@@ -40,6 +40,14 @@ import { InvoiceScanNotificationsService } from './services/invoice-scans/invoic
 import { InvoiceSearchService } from './services/invoice-scans/invoice-search.service';
 import { InvoiceLocationService } from './services/invoice-scans/invoice-location.service';
 import { QuickbooksWriteService } from './services/write/quickbooks-write.service';
+import { QboWriteLookupService } from './services/write/qbo-write-lookup.service';
+import { QboWriteBillService } from './services/write/qbo-write-bill.service';
+import { QboWritePaymentsService } from './services/write/qbo-write-payments.service';
+import { QboWritePartiesService } from './services/write/qbo-write-parties.service';
+import { QboWriteInvoiceService } from './services/write/qbo-write-invoice.service';
+import { QboWriteReclassifyService } from './services/write/qbo-write-reclassify.service';
+import { QboWriteBankService } from './services/write/qbo-write-bank.service';
+import { QboWriteOperations } from './services/write/qbo-write-operations.service';
 import { InvoiceDocumentLocation } from './entities/invoice-document-location.entity';
 import { InvoiceDocumentEvent } from './entities/invoice-document-event.entity';
 import { InvoiceScanReminderCron } from './cron/invoice-scan-reminder.cron';
@@ -88,6 +96,14 @@ import { Project } from '../../entities/project.entity';
     InvoiceSearchService,
     InvoiceLocationService,
     QuickbooksWriteService,
+    QboWriteLookupService,
+    QboWriteBillService,
+    QboWritePaymentsService,
+    QboWritePartiesService,
+    QboWriteInvoiceService,
+    QboWriteReclassifyService,
+    QboWriteBankService,
+    QboWriteOperations,
     InvoiceScanReminderCron,
   ],
   exports: [
@@ -97,6 +113,7 @@ import { Project } from '../../entities/project.entity';
     InvoiceSearchService,
     InvoiceLocationService,
     QuickbooksWriteService,
+    QboWriteOperations,
     QuickbooksAuthService,
     QuickbooksApiService,
     QuickbooksFinancialsService,

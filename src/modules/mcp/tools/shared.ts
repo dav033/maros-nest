@@ -13,6 +13,7 @@ import { InvoiceScansService } from '../../quickbooks/services/invoice-scans.ser
 import { InvoiceSearchService } from '../../quickbooks/services/invoice-scans/invoice-search.service';
 import { InvoiceLocationService } from '../../quickbooks/services/invoice-scans/invoice-location.service';
 import { QuickbooksWriteService } from '../../quickbooks/services/write/quickbooks-write.service';
+import { QboWriteOperations } from '../../quickbooks/services/write/qbo-write-operations.service';
 import { S3Service } from '../../s3/services/s3.service';
 import { TrelloService } from '../../trello/services/trello.service';
 import { NotesService } from '../../notes/note-management/notes.service';
@@ -79,6 +80,7 @@ export type McpToolDeps = {
   invoiceSearchService: InvoiceSearchService;
   invoiceLocationService: InvoiceLocationService;
   qboWriteService: QuickbooksWriteService;
+  qboWriteOps: QboWriteOperations;
   s3Service: S3Service;
   trelloService: TrelloService;
   notesService: NotesService;

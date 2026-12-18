@@ -16,6 +16,9 @@ import { InvoiceSearchService } from '../quickbooks/services/invoice-scans/invoi
 import { InvoiceLocationService } from '../quickbooks/services/invoice-scans/invoice-location.service';
 import { QuickbooksWriteService } from '../quickbooks/services/write/quickbooks-write.service';
 import { registerQboWriteTools } from './tools/qbo-write';
+import { registerQboWriteBillingTools } from './tools/qbo-write-billing';
+import { registerQboWriteRecordTools } from './tools/qbo-write-records';
+import { QboWriteOperations } from '../quickbooks/services/write/qbo-write-operations.service';
 import { S3Service } from '../s3/services/s3.service';
 import { TasksService } from '../tasks/task-management/tasks.service';
 import { TaskCommentsService } from '../tasks/task-management/services/task-comments.service';
@@ -106,6 +109,7 @@ export class McpService {
     private readonly invoiceSearchService: InvoiceSearchService,
     private readonly invoiceLocationService: InvoiceLocationService,
     private readonly qboWriteService: QuickbooksWriteService,
+    private readonly qboWriteOps: QboWriteOperations,
     private readonly s3Service: S3Service,
     private readonly trelloService: TrelloService,
     private readonly notesService: NotesService,
@@ -160,6 +164,7 @@ export class McpService {
       invoiceSearchService: this.invoiceSearchService,
       invoiceLocationService: this.invoiceLocationService,
       qboWriteService: this.qboWriteService,
+      qboWriteOps: this.qboWriteOps,
       s3Service: this.s3Service,
       trelloService: this.trelloService,
       notesService: this.notesService,
@@ -225,6 +230,8 @@ export class McpService {
     registerGoogleCalendarTools(server, deps);
     registerGoogleWorkspaceTools(server, deps);
     registerQboWriteTools(server, deps);
+    registerQboWriteBillingTools(server, deps);
+    registerQboWriteRecordTools(server, deps);
 
     return server;
   }
