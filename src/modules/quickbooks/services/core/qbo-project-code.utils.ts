@@ -26,6 +26,8 @@ export interface ProjectCodeMatch {
 }
 
 const norm = (value: unknown): string => String(value ?? '').trim().toLowerCase();
+/** Change-order jobs are named "<number>, CO02"; a plain comma ("064P-0626, Planet Fitness...") is not one. */
+const isChangeOrder = (job: ProjectCandidate): boolean => /,\s*co\s*-?\d+\b/i.test(job.displayName);
 
 /** "064P-0726" -> "064p". A bare short code returns itself. */
 export function shortProjectCode(value: string): string {
@@ -39,7 +41,8 @@ function codeOf(job: ProjectJobRecord): string {
     .map((part) => part.trim())
     .filter(Boolean);
   for (const part of parts) {
-    const found = /^\d{3}[a-z]\b(?:-\d{3,4})?/.exec(part);
+    // "064P-0626", "064P" or "064-0326"; never a bare street number ("123 Main St").
+    const found = /^(?:\d{3}[a-z]?-\d{3,4}\b|\d{3}[a-z]\b)/.exec(part);
     if (found) return found[0];
   }
   return '';
@@ -68,7 +71,7 @@ export function matchProjectCode(jobs: ProjectJobRecord[], query: string): Proje
     .filter((job) => job.id && job.code);
 
   const exact = all.filter((job) => job.code === q);
-  const exactBase = exact.filter((job) => !/,/.test(job.displayName));
+  const exactBase = exact.filter((job) => !isChangeOrder(job));
   if (exact.length > 0) {
     const pool = exactBase.length > 0 ? exactBase : exact;
     return pool.length === 1
@@ -79,7 +82,7 @@ export function matchProjectCode(jobs: ProjectJobRecord[], query: string): Proje
   const short = shortProjectCode(q);
   if (!short) return { mode: 'none', candidates: [] };
   const byPrefix = all.filter((job) => shortProjectCode(job.code) === short);
-  const baseJobs = byPrefix.filter((job) => !/,/.test(job.displayName));
+  const baseJobs = byPrefix.filter((job) => !isChangeOrder(job));
   if (baseJobs.length === 1) {
     return { mode: 'prefix', match: baseJobs[0], candidates: byPrefix };
   }
