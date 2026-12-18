@@ -4,6 +4,9 @@ import { createQboJobCostingHelpers } from './qbo-job-costing-helpers';
 import { McpToolDeps, QBO_TRANSACTION_TYPES } from './shared';
 import { registerMcpTool } from './tool-registration';
 import { realmIdParam } from './qbo-tool-utils';
+import { boundParams, boundResult } from './qbo-result-bounds';
+
+type BoundArgs = { limit?: number; offset?: number };
 
 export function registerQboJobCostingMainTools(
   server: McpServer,
@@ -44,6 +47,7 @@ export function registerQboJobCostingMainTools(
       .optional()
       .describe('Include temporary QBO attachment download URLs. Defaults to false.'),
     includeRaw: z.boolean().optional().describe('Include raw QBO objects. Defaults to false.'),
+    ...boundParams,
     realmId: realmIdParam,
   };
   const projectAnalysisParams = {
@@ -64,6 +68,7 @@ export function registerQboJobCostingMainTools(
     endDate: z.string().optional().describe('End date in YYYY-MM-DD'),
     includeAttachments: z.boolean().default(true).describe('Include attachment metadata. Defaults to true.'),
     includeRaw: z.boolean().default(false).describe('Include raw QBO objects. Defaults to false.'),
+    ...boundParams,
   };
 
   registerMcpTool(
@@ -79,16 +84,16 @@ export function registerQboJobCostingMainTools(
     'qbo_get_project_cash_out',
     'Lista cash out real del proyecto: purchases, checks, credit card purchases, bill payments, bills abiertas, vendor credits y journal adjustments separados por estado.',
     projectCostParams,
-    async (params: CashOutHelperParams) =>
-      helpers.safeQboTool(() => helpers.buildProjectCashOutPayload(params)),
+    async (params: CashOutHelperParams & BoundArgs) =>
+      helpers.safeQboTool(async () => boundResult(await helpers.buildProjectCashOutPayload(params), params)),
   );
   registerMcpTool(
     server,
     'qbo_get_project_ap_status',
     'Muestra cuentas por pagar abiertas del proyecto por vendor/subcontractor, aging, due date, balance y attachments.',
     projectCostParams,
-    async (params: ApHelperParams) =>
-      helpers.safeQboTool(() => helpers.buildProjectApStatusPayload(params)),
+    async (params: ApHelperParams & BoundArgs) =>
+      helpers.safeQboTool(async () => boundResult(await helpers.buildProjectApStatusPayload(params), params)),
   );
   registerMcpTool(
     server,
@@ -103,10 +108,11 @@ export function registerQboJobCostingMainTools(
       endDate: z.string().optional().describe('End date in YYYY-MM-DD'),
       includeAttachments: z.boolean().default(true).describe('Include attachment metadata. Defaults to true.'),
       includeRaw: z.boolean().default(false).describe('Include raw QBO objects. Defaults to false.'),
+      ...boundParams,
       realmId: realmIdParam,
     },
-    async (params: VendorTxHelperParams) =>
-      helpers.safeQboTool(() => helpers.buildProjectVendorTransactionsPayload(params)),
+    async (params: VendorTxHelperParams & BoundArgs) =>
+      helpers.safeQboTool(async () => boundResult(await helpers.buildProjectVendorTransactionsPayload(params), params)),
   );
   registerMcpTool(
     server,
@@ -122,10 +128,11 @@ export function registerQboJobCostingMainTools(
       transactionTypes: z.array(z.enum(QBO_TRANSACTION_TYPES)).optional().describe('Transaction types to include'),
       includeAttachments: z.boolean().default(true).describe('Include attachment metadata. Defaults to true.'),
       includeRaw: z.boolean().default(false).describe('Include raw QBO objects. Defaults to false.'),
+      ...boundParams,
       realmId: realmIdParam,
     },
-    async (params: VendorTxParams) =>
-      helpers.safeQboTool(() => helpers.buildVendorTransactionsPayload(params)),
+    async (params: VendorTxParams & BoundArgs) =>
+      helpers.safeQboTool(async () => boundResult(await helpers.buildVendorTransactionsPayload(params), params)),
   );
   registerMcpTool(
     server,
@@ -176,39 +183,39 @@ export function registerQboJobCostingMainTools(
     'get_project_cash_out',
     'Project job costing: paid cash out, open A/P, committed purchase orders, vendor credits, and adjustments.',
     jobCostParams,
-    async (params: LegacyJobCostParams) =>
-      deps.qboJobCosting.getProjectCashOut(params),
+    async ({ limit, offset, ...params }: LegacyJobCostParams & BoundArgs) =>
+      boundResult(await deps.qboJobCosting.getProjectCashOut(params), { limit, offset }),
   );
   registerMcpTool(
     server,
     'get_project_vendor_transactions',
     'Project vendor/subcontractor transactions from QuickBooks job costing.',
     jobCostParams,
-    async (params: LegacyJobCostParams) =>
-      deps.qboJobCosting.getProjectVendorTransactions(params),
+    async ({ limit, offset, ...params }: LegacyJobCostParams & BoundArgs) =>
+      boundResult(await deps.qboJobCosting.getProjectVendorTransactions(params), { limit, offset }),
   );
   registerMcpTool(
     server,
     'get_project_ap_status',
     'Project accounts payable status: open bills, bill payments, and vendor credits.',
     jobCostParams,
-    async (params: LegacyJobCostParams) =>
-      deps.qboJobCosting.getProjectApStatus(params),
+    async ({ limit, offset, ...params }: LegacyJobCostParams & BoundArgs) =>
+      boundResult(await deps.qboJobCosting.getProjectApStatus(params), { limit, offset }),
   );
   registerMcpTool(
     server,
     'get_project_job_cost_summary',
     'Project job cost summary with vendor and category breakdowns.',
     jobCostParams,
-    async (params: LegacyJobCostParams) =>
-      deps.qboJobCosting.getProjectJobCostSummary(params),
+    async ({ limit, offset, ...params }: LegacyJobCostParams & BoundArgs) =>
+      boundResult(await deps.qboJobCosting.getProjectJobCostSummary(params), { limit, offset }),
   );
   registerMcpTool(
     server,
     'get_vendor_transactions',
     'QuickBooks vendor transactions across purchases, bills, bill payments, credits, purchase orders, and adjustments.',
     jobCostParams,
-    async (params: LegacyJobCostParams) =>
-      deps.qboJobCosting.getVendorTransactions(params),
+    async ({ limit, offset, ...params }: LegacyJobCostParams & BoundArgs) =>
+      boundResult(await deps.qboJobCosting.getVendorTransactions(params), { limit, offset }),
   );
 }

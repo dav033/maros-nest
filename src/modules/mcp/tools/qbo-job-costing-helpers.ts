@@ -205,13 +205,16 @@ export function createQboJobCostingHelpers(deps: McpToolDeps) {
       return null;
     }
   };
-  const projectNotFoundPayload = (params: { projectNumber?: string; qboCustomerId?: string }): QboMcpPayload =>
-    qboPayload(
-      { status: 'notFound', message: 'No encontré ese proyecto en QuickBooks.', projectNumber: params.projectNumber ?? null, qboCustomerId: params.qboCustomerId ?? null },
-      { suggestions: ['Busca el proyecto por número exacto.', 'Si lo tienes, usa el qboCustomerId del job en QuickBooks.', 'Revisa que el proyecto exista como Customer/Job en QuickBooks.'] },
-      [{ code: 'project_not_found', message: 'No encontré ese proyecto en QuickBooks.' }],
+  const projectNotFoundPayload = (params: { projectNumber?: string; qboCustomerId?: string }, project?: unknown): QboMcpPayload => {
+    const candidates = arrayValue(asRecord(project).candidates);
+    const hasCandidates = candidates.length > 0;
+    return qboPayload(
+      { status: 'notFound', message: hasCandidates ? 'Ese código de proyecto es ambiguo: hay varios proyectos que lo comparten.' : 'No encontré ese proyecto en QuickBooks.', projectNumber: params.projectNumber ?? null, qboCustomerId: params.qboCustomerId ?? null },
+      { ...(hasCandidates && { candidates }), suggestions: hasCandidates ? ['Repite la consulta con el número completo o con qboCustomerId de uno de los candidatos.'] : ['Busca el proyecto por número exacto o por su código corto (p. ej. "064P").', 'Si lo tienes, usa el qboCustomerId del job en QuickBooks.', 'Revisa que el proyecto exista como Customer/Job en QuickBooks.'] },
+      [{ code: hasCandidates ? 'project_ambiguous' : 'project_not_found', message: hasCandidates ? 'Código de proyecto ambiguo.' : 'No encontré ese proyecto en QuickBooks.' }],
       { completed: true, notFound: true },
     );
+  };
   const vendorNotFoundPayload = (params: { vendorId?: string; vendorName?: string }, suggestions: unknown[]): QboMcpPayload =>
     qboPayload(
       { status: 'notFound', message: 'No encontré ese vendor en QuickBooks.', vendorId: params.vendorId ?? null, vendorName: params.vendorName ?? null },
@@ -263,7 +266,7 @@ export function createQboJobCostingHelpers(deps: McpToolDeps) {
 
   const buildProjectJobCostSummaryPayload = async (params: { projectNumber?: string; qboCustomerId?: string; realmId?: string; startDate?: string; endDate?: string; includeAttachments?: boolean; includeReports?: boolean; includeRaw?: boolean; }): Promise<QboMcpPayload> => {
     const jobCost = await deps.qboJobCosting.getProjectJobCostSummary(toJobCostParams(params));
-    if (!qboProjectFound(jobCost.project)) return projectNotFoundPayload(params);
+    if (!qboProjectFound(jobCost.project)) return projectNotFoundPayload(params, jobCost.project);
     const warnings = [...warningArray(jobCost.warnings)];
     const profile = params.projectNumber
       ? await tryRead(() => deps.qboFinancials.getProjectFullProfile(params.projectNumber!, params.realmId), warnings, 'project_profile_unavailable', 'No se pudo traer el detalle completo del proyecto.')
@@ -302,7 +305,7 @@ export function createQboJobCostingHelpers(deps: McpToolDeps) {
   };
   const buildProjectCashOutPayload = async (params: { projectNumber?: string; qboCustomerId?: string; realmId?: string; startDate?: string; endDate?: string; includeAttachments?: boolean; includeRaw?: boolean; }): Promise<QboMcpPayload> => {
     const result = await deps.qboJobCosting.getProjectCashOut(toJobCostParams(params));
-    if (!qboProjectFound(result.project)) return projectNotFoundPayload(params);
+    if (!qboProjectFound(result.project)) return projectNotFoundPayload(params, result.project);
     return qboPayload(
       { status: 'ok', project: projectLabel(result.project, params), ...asRecord(result.summary), transactionCount: result.transactions.length, vendorCount: result.vendorBreakdown.length },
       { project: result.project, byStatus: groupTransactionsByClassification(result.transactions), transactions: result.transactions, vendorBreakdown: result.vendorBreakdown, categoryBreakdown: result.categoryBreakdown },
@@ -312,7 +315,7 @@ export function createQboJobCostingHelpers(deps: McpToolDeps) {
   };
   const buildProjectApStatusPayload = async (params: { projectNumber?: string; qboCustomerId?: string; realmId?: string; startDate?: string; endDate?: string; includeAttachments?: boolean; includeRaw?: boolean; }): Promise<QboMcpPayload> => {
     const result = await deps.qboJobCosting.getProjectApStatus(toJobCostParams(params));
-    if (!qboProjectFound(result.project)) return projectNotFoundPayload(params);
+    if (!qboProjectFound(result.project)) return projectNotFoundPayload(params, result.project);
     return qboPayload(
       { status: 'ok', project: projectLabel(result.project, params), openAp: result.summary.openAp, vendorCredits: result.summary.vendorCredits, openBillCount: result.openBills.length, vendorCount: result.vendorBreakdown.length },
       { project: result.project, aging: buildApAging(result.openBills), openBills: result.openBills, billPayments: result.billPayments, vendorCredits: result.vendorCredits, vendorBreakdown: result.vendorBreakdown },
@@ -325,7 +328,7 @@ export function createQboJobCostingHelpers(deps: McpToolDeps) {
     const vendorCheck = await findVendorForTool(realmId, params.vendorId, params.vendorName);
     if (vendorCheck && !vendorCheck.found) return vendorNotFoundPayload(params, vendorCheck.suggestions);
     const result = await deps.qboJobCosting.getProjectVendorTransactions(toJobCostParams({ ...params, realmId }));
-    if (!qboProjectFound(result.project)) return projectNotFoundPayload(params);
+    if (!qboProjectFound(result.project)) return projectNotFoundPayload(params, result.project);
     return qboPayload(
       { status: 'ok', project: projectLabel(result.project, params), transactionCount: result.transactions.length, vendorCount: result.vendorBreakdown.length },
       { project: result.project, byVendor: groupTransactionsByVendor(result.transactions), transactions: result.transactions, vendorBreakdown: result.vendorBreakdown },
@@ -338,7 +341,7 @@ export function createQboJobCostingHelpers(deps: McpToolDeps) {
     const vendorCheck = await findVendorForTool(realmId, params.vendorId, params.vendorName);
     if (vendorCheck && !vendorCheck.found) return vendorNotFoundPayload(params, vendorCheck.suggestions);
     const result = await deps.qboJobCosting.getVendorTransactions(toJobCostParams({ ...params, realmId }));
-    if ((params.projectNumber || params.qboCustomerId) && result.project && !qboProjectFound(result.project)) return projectNotFoundPayload(params);
+    if ((params.projectNumber || params.qboCustomerId) && result.project && !qboProjectFound(result.project)) return projectNotFoundPayload(params, result.project);
     const transactions = filterTransactionsByTypes(arrayValue(result.transactions), params.transactionTypes);
     return qboPayload(
       { status: 'ok', vendorId: params.vendorId ?? null, vendorName: params.vendorName ?? null, project: result.project !== undefined ? projectLabel(result.project, params) : null, transactionCount: transactions.length, ...summarizeJobTransactions(transactions) },
@@ -377,7 +380,7 @@ export function createQboJobCostingHelpers(deps: McpToolDeps) {
   const buildProjectReportBundlePayload = async (params: { projectNumber?: string; qboCustomerId?: string; startDate: string; endDate: string; accountingMethod?: 'Cash' | 'Accrual'; includeRaw?: boolean; realmId?: string; }): Promise<QboMcpPayload> => {
     const realmId = await resolveQboRealmId(params.realmId);
     const project = await deps.qboJobCosting.findProjectRefs({ realmId, projectNumber: params.projectNumber, qboCustomerId: params.qboCustomerId });
-    if (!qboProjectFound(project)) return projectNotFoundPayload(params);
+    if (!qboProjectFound(project)) return projectNotFoundPayload(params, project);
     const customerId = params.qboCustomerId ?? projectCustomerId(project);
     const reports = await deps.qboReports.getProjectReportBundle({ realmId, startDate: params.startDate, endDate: params.endDate, customerId, accountingMethod: params.accountingMethod, includeRaw: params.includeRaw });
     return qboPayload(

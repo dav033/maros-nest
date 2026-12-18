@@ -54,6 +54,10 @@ export interface QboResolvedProjectRef {
   displayName?: string;
   refs: QboRef[];
   raw?: Record<string, unknown>;
+  /** Set when the project was found by its short code instead of the full number. */
+  resolvedBy?: 'short_code';
+  /** Jobs that share the short code when it is ambiguous (the project is then not resolved). */
+  candidates?: Array<{ id: string; displayName: string; code: string }>;
 }
 
 export interface QboJobCostAllocationDetail {

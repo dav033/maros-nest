@@ -18,6 +18,7 @@ import {
   QboResolvedProjectRef,
   QboVendorTransactionsResult,
 } from './quickbooks-job-costing.types';
+import { matchProjectCode } from '../core/qbo-project-code.utils';
 import { QuickbooksJobCostingProjectProfileService } from './quickbooks-job-costing-profile.service';
 import { QuickbooksJobCostingProfileContext } from './quickbooks-job-costing-profile.types';
 
@@ -259,10 +260,24 @@ export class QuickbooksJobCostingService extends QuickbooksJobCostingBase {
     const match = customers[0];
 
     if (!match) {
+      // The CRM and QuickBooks can disagree on the month suffix ("064P-0726" vs
+      // "064P-0626"): fall back to the short code and list candidates if ambiguous.
+      const byCode = matchProjectCode(await this.listJobCustomers(realmId), projectNumber);
+      if (byCode.match) {
+        return {
+          found: true,
+          projectNumber,
+          qboCustomerId: byCode.match.id,
+          displayName: byCode.match.displayName,
+          refs: [{ value: byCode.match.id, name: byCode.match.displayName }],
+          resolvedBy: 'short_code',
+        };
+      }
       return {
         found: false,
         projectNumber,
         refs: [{ value: '', name: projectNumber }],
+        ...(byCode.candidates.length > 0 && { candidates: byCode.candidates }),
       };
     }
 

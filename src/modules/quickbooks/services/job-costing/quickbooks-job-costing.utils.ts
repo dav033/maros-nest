@@ -56,6 +56,12 @@ export class QuickbooksJobCostingUtils {
       .map((customer) => ({ ...customer }));
   }
 
+  protected async listJobCustomers(realmId: string): Promise<QboCustomerRecord[]> {
+    return (await this.apiService.queryAll(realmId, 'Customer', {
+      where: 'Job = true',
+    })) as QboCustomerRecord[];
+  }
+
   protected customerMatchesProjectNumber(
     customer: QboCustomerRecord,
     projectNumber: string,
