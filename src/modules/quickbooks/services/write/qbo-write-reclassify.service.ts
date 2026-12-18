@@ -59,10 +59,16 @@ export class QboWriteReclassifyService {
 
     const lines = (Array.isArray(txn.Line) ? txn.Line : []) as Row[];
     const after: Row[] = lines.map((l) => JSON.parse(JSON.stringify(l)) as Row);
-    const targets = after.filter((l) => l[detailKey] && (!input.lineIds || input.lineIds.includes(s(l.Id))));
+    // Deposit lines linked to received payments / Undeposited Funds must not be reclassified.
+    const linked = (l: Row) => input.entityType === 'Deposit' && Array.isArray(l.LinkedTxn) && l.LinkedTxn.length > 0;
+    const targets = after.filter((l) => l[detailKey] && !linked(l) && (!input.lineIds || input.lineIds.includes(s(l.Id))));
     for (const id of input.lineIds ?? []) {
-      if (!after.some((l) => s(l.Id) === id && l[detailKey])) plan.blocker(`Line ${id} is not an account-based line of this ${input.entityType}.`);
+      const line = after.find((l) => s(l.Id) === id && l[detailKey]);
+      if (!line) plan.blocker(`Line ${id} is not an account-based line of this ${input.entityType}.`);
+      else if (linked(line)) plan.blocker(`Line ${id} is linked to a received payment (Undeposited Funds); it cannot be reclassified.`);
     }
+    const skipped = after.filter((l) => l[detailKey] && linked(l)).length;
+    if (skipped > 0 && !input.lineIds) plan.warn(`${skipped} deposit line(s) linked to received payments were left out.`);
     if (targets.length === 0) plan.blocker(`This ${input.entityType} has no account-based lines to change (item-based lines are not touched).`);
     if (!input.lineIds && targets.length > 1) plan.warn(`All ${targets.length} account lines will change. Pass lineIds to change only some.`);
     const diff: Array<Record<string, unknown>> = [];

@@ -106,7 +106,7 @@ export class QboWritePaymentsService {
     for (const { vendor, lines } of byVendor.values()) {
       const total = round2(lines.reduce((t, l) => t + l.pay, 0));
       if (DATE.test(input.paymentDate)) {
-        const dupes = await this.lookup.findDuplicates(realmId, { entity: 'BillPayment', partyField: 'VendorRef', partyId: vendor.id, amount: total, date: input.paymentDate });
+        const dupes = await this.lookup.findDuplicates(realmId, { plan, entity: 'BillPayment', partyField: 'VendorRef', partyId: vendor.id, amount: total, date: input.paymentDate });
         if (dupes.length > 0) {
           const msg = `Possible duplicate: BillPayment ${dupes.map((d) => `#${d.id} ${d.date ?? ''}`).join(', ')} for ${vendor.name} with the same amount within 3 days.`;
           if (input.allowDuplicate) plan.warn(`${msg} Paying anyway because allowDuplicate=true.`);
@@ -187,7 +187,7 @@ export class QboWritePaymentsService {
     const total = round2(lines.reduce((t, l) => t + l.pay, 0));
     if (customer && total > 0 && DATE.test(input.paymentDate)) {
       await this.lookup.checkPeriod(realmId, plan, input.paymentDate);
-      const dupes = await this.lookup.findDuplicates(realmId, { entity: 'Payment', partyField: 'CustomerRef', partyId: customer.id, amount: total, date: input.paymentDate });
+      const dupes = await this.lookup.findDuplicates(realmId, { plan, entity: 'Payment', partyField: 'CustomerRef', partyId: customer.id, amount: total, date: input.paymentDate });
       if (dupes.length > 0) {
         const msg = `Possible duplicate: Payment ${dupes.map((d) => `#${d.id} ${d.date ?? ''}`).join(', ')} from this customer with the same amount within 3 days.`;
         if (input.allowDuplicate) plan.warn(`${msg} Recorded anyway because allowDuplicate=true.`);

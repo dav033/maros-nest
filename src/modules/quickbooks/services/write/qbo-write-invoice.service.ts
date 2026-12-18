@@ -108,7 +108,7 @@ export class QboWriteInvoiceService {
     }
     const total = round2(lines.reduce((t, l) => t + (l.Amount as number), 0));
     if (target && DATE.test(input.txnDate) && total > 0) {
-      const dupes = await this.lookup.findDuplicates(realmId, { entity: 'Invoice', partyField: 'CustomerRef', partyId: target.id, docNumber: input.docNumber, amount: total, date: input.txnDate });
+      const dupes = await this.lookup.findDuplicates(realmId, { plan, entity: 'Invoice', partyField: 'CustomerRef', partyId: target.id, docNumber: input.docNumber, amount: total, date: input.txnDate });
       if (dupes.length > 0) {
         const msg = `Possible duplicate: Invoice ${dupes.map((d) => `#${d.id}${d.docNumber ? ` (${d.docNumber})` : ''} ${d.date ?? ''}`).join('; ')}.`;
         if (input.allowDuplicate) plan.warn(`${msg} Created anyway because allowDuplicate=true.`);
@@ -152,7 +152,13 @@ export class QboWriteInvoiceService {
     const syncToken = s(inv.SyncToken ?? '0');
     guardSyncToken(plan, syncToken, input.expectedSyncToken, input.confirm);
 
-    const before = ((Array.isArray(inv.Line) ? inv.Line : []) as Row[]).filter((l) => EDITABLE.has(s(l.DetailType)));
+    const allLines = (Array.isArray(inv.Line) ? inv.Line : []) as Row[];
+    // A sparse update replaces the whole Line array, so any line we would not re-send is lost.
+    const foreign = [...new Set(allLines.filter((l) => !EDITABLE.has(s(l.DetailType))).map((l) => s(l.DetailType) || '(sin tipo)'))];
+    if (foreign.length > 0) {
+      plan.blocker(`La factura tiene líneas que esta herramienta no puede reenviar sin perderlas (${foreign.join(', ')}: grupos, subtotales u otras). Edítala directamente en QuickBooks.`);
+    }
+    const before = allLines.filter((l) => EDITABLE.has(s(l.DetailType)));
     const after: Row[] = before.map((l) => JSON.parse(JSON.stringify(l)) as Row);
     const byId = new Map(after.map((l) => [s(l.Id), l]));
     const setAmount = (line: Row, amount: number, qty?: number, unit?: number) => {
@@ -185,6 +191,11 @@ export class QboWriteInvoiceService {
         const amount = edit.amount ?? (edit.unitPrice !== undefined ? round2(qty * edit.unitPrice) : Number(line.Amount));
         setAmount(line, amount, edit.quantity, edit.unitPrice);
       }
+    }
+
+    const percentDiscount = after.some((l) => s(l.DetailType) === 'DiscountLineDetail' && (l.DiscountLineDetail as Row | undefined)?.PercentBased === true);
+    if (percentDiscount && after.some((l, i) => Number(l.Amount) !== Number(before[i].Amount) && s(l.DetailType) !== 'DiscountLineDetail')) {
+      plan.blocker('La factura tiene un descuento en porcentaje y cambiar importes no lo recalcula; edita esta factura directamente en QuickBooks.');
     }
 
     const sum = (rows: Row[]) => round2(rows.filter((l) => s(l.DetailType) !== 'DiscountLineDetail').reduce((t, l) => t + Number(l.Amount ?? 0), 0));

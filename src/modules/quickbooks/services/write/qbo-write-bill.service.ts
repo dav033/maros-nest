@@ -139,7 +139,7 @@ export class QboWriteBillService {
 
     if (vendor && txnDate && /^\d{4}-\d{2}-\d{2}$/.test(txnDate) && lines?.length) {
       const total = round2(lines.reduce((t, l) => t + l.amount, 0));
-      const dupes = await this.lookup.findDuplicates(realmId, { entity: 'Bill', partyField: 'VendorRef', partyId: vendor.id, docNumber, amount: total, date: txnDate });
+      const dupes = await this.lookup.findDuplicates(realmId, { plan, entity: 'Bill', partyField: 'VendorRef', partyId: vendor.id, docNumber, amount: total, date: txnDate });
       if (dupes.length > 0) {
         const msg = `Possible duplicate: Bill ${dupes.map((d) => `#${d.id}${d.docNumber ? ` (${d.docNumber})` : ''} ${d.date ?? ''} ${d.total ?? ''}`).join('; ')} for this vendor.`;
         if (input.allowDuplicate) plan.warn(`${msg} Created anyway because allowDuplicate=true.`);

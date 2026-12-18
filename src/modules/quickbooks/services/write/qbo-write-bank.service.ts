@@ -161,7 +161,7 @@ export class QboWriteBankService {
   }
 
   private async dupCheck(realmId: string, plan: Plan, input: BankMovementInput, spec: { entity: string; accountField: string; accountId: string; amount: number }) {
-    const dupes = await this.lookup.findDuplicates(realmId, { entity: spec.entity, accountField: spec.accountField, accountId: spec.accountId, amount: spec.amount, date: input.date });
+    const dupes = await this.lookup.findDuplicates(realmId, { plan, entity: spec.entity, accountField: spec.accountField, accountId: spec.accountId, amount: spec.amount, date: input.date });
     this.reportDupes(plan, input.allowDuplicate, spec.entity, dupes.map((d) => ({ id: d.id, date: d.date ?? '' })));
   }
 

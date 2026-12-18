@@ -8,6 +8,7 @@ export interface ProjectJobRecord {
   Id?: unknown;
   DisplayName?: unknown;
   FullyQualifiedName?: unknown;
+  Active?: unknown;
 }
 
 export interface ProjectCandidate {
@@ -38,10 +39,10 @@ function codeOf(job: ProjectJobRecord): string {
     .map((part) => part.trim())
     .filter(Boolean);
   for (const part of parts) {
-    const found = /^\d{1,4}[a-z]*(?:-\d{3,4})?/.exec(part);
+    const found = /^\d{3}[a-z]\b(?:-\d{3,4})?/.exec(part);
     if (found) return found[0];
   }
-  return parts[parts.length - 1] ?? '';
+  return '';
 }
 
 function toCandidate(job: ProjectJobRecord): ProjectCandidate {
@@ -61,7 +62,10 @@ function toCandidate(job: ProjectJobRecord): ProjectCandidate {
 export function matchProjectCode(jobs: ProjectJobRecord[], query: string): ProjectCodeMatch {
   const q = norm(query);
   if (!q) return { mode: 'none', candidates: [] };
-  const all = jobs.map(toCandidate).filter((job) => job.id);
+  const all = jobs
+    .filter((job) => job.Active !== false)
+    .map(toCandidate)
+    .filter((job) => job.id && job.code);
 
   const exact = all.filter((job) => job.code === q);
   const exactBase = exact.filter((job) => !/,/.test(job.displayName));
@@ -76,8 +80,7 @@ export function matchProjectCode(jobs: ProjectJobRecord[], query: string): Proje
   if (!short) return { mode: 'none', candidates: [] };
   const byPrefix = all.filter((job) => shortProjectCode(job.code) === short);
   const baseJobs = byPrefix.filter((job) => !/,/.test(job.displayName));
-  const distinctCodes = new Set(baseJobs.map((job) => job.code));
-  if (distinctCodes.size === 1 && baseJobs.length >= 1) {
+  if (baseJobs.length === 1) {
     return { mode: 'prefix', match: baseJobs[0], candidates: byPrefix };
   }
   return { mode: byPrefix.length ? 'prefix' : 'none', candidates: byPrefix };
