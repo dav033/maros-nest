@@ -74,6 +74,7 @@ import { registerInvoiceScanTools } from './tools/invoice-scans';
 import { registerTaskTools } from './tools/tasks';
 import { registerUserTools } from './tools/users';
 import { registerQboImportTools } from './tools/qbo-import';
+import { registerQboBankReconcileTools } from './tools/qbo-bank-reconcile';
 import { registerTaskWorkspaceTools } from './tools/task-workspaces';
 import { registerAnalyticsTools } from './tools/analytics';
 import { registerTaskAdvancedTools } from './tools/tasks-advanced';
@@ -214,6 +215,7 @@ export class McpService {
     registerTaskTools(server, deps);
     registerUserTools(server, deps);
     registerQboImportTools(server, deps);
+    registerQboBankReconcileTools(server, deps);
     registerTaskWorkspaceTools(server, deps);
     registerAnalyticsTools(server, deps);
     registerTaskAdvancedTools(server, deps);
