@@ -194,9 +194,9 @@ export class QboWriteLookupService {
       }));
   }
 
-  async resolveAccount(realmId: string, plan: Plan, ref: { id?: string; name?: string }, label: string, types?: string[]): Promise<AccountRow | null> {
+  async resolveAccount(realmId: string, plan: Plan, ref: { id?: string; name?: string }, label: string, types?: string[], idArg = 'accountId'): Promise<AccountRow | null> {
     const rows = await this.accounts(realmId, types, true);
-    const hit = this.pick(plan, rows, ref, label, label.toLowerCase().replace(/\W+/g, '_'), 'accountId');
+    const hit = this.pick(plan, rows, ref, label, label.toLowerCase().replace(/\W+/g, '_'), idArg);
     return hit ? (rows.find((r) => r.id === hit.id) ?? null) : null;
   }
 

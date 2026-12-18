@@ -94,6 +94,7 @@ export class QboWritePaymentsService {
       { id: input.bankAccountId, name: input.bankAccountName },
       'Paying account',
       wantsCard ? ['Credit Card'] : ['Bank'],
+      'bankAccountId',
     );
     if (!account && !input.bankAccountId && !input.bankAccountName) {
       plan.blocker('Pick the paying account (bankAccountId / bankAccountName): a bank account for check/ACH/Zelle, a credit card for credit_card. Use qbo_list_bank_accounts.');
@@ -179,7 +180,7 @@ export class QboWritePaymentsService {
     }
 
     const deposit = input.depositAccountId || input.depositAccountName
-      ? await this.lookup.resolveAccount(realmId, plan, { id: input.depositAccountId, name: input.depositAccountName }, 'Deposit account', ['Bank', 'Other Current Asset'])
+      ? await this.lookup.resolveAccount(realmId, plan, { id: input.depositAccountId, name: input.depositAccountName }, 'Deposit account', ['Bank', 'Other Current Asset'], 'depositAccountId')
       : null;
     if (!deposit) plan.warn('No depositAccount given: QuickBooks will put it in Undeposited Funds until it is deposited.');
     const methodRow = input.method === 'other' ? null : await this.findMethod(realmId, input.method);

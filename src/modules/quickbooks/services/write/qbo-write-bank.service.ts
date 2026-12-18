@@ -83,7 +83,7 @@ export class QboWriteBankService {
         plan.propose({ arg: 'categoryAccountId', value: p.id, label: 'Expense category', reason: `${p.name} is the account most used for ${vendor.name} (${p.uses} lines in its last ${p.sample} bills/purchases)` });
       }
     }
-    const category = await this.lookup.resolveAccount(realmId, plan, { id: categoryId, name: input.categoryAccountName }, 'Expense category', EXPENSE_ACCOUNT_TYPES);
+    const category = await this.lookup.resolveAccount(realmId, plan, { id: categoryId, name: input.categoryAccountName }, 'Expense category', EXPENSE_ACCOUNT_TYPES, 'categoryAccountId');
     const project = input.project ? await this.lookup.resolveProject(realmId, plan, input.project) : null;
     if (bank && DATE.test(input.date) && amount > 0) await this.dupCheck(realmId, plan, input, { entity: 'Purchase', accountField: 'AccountRef', accountId: bank.id, amount });
     const payload = bank && category
@@ -116,7 +116,7 @@ export class QboWriteBankService {
         items: (await this.lookup.accounts(realmId, ['Income', 'Other Income'])).slice(0, 15),
       });
     }
-    const category = input.categoryAccountId || input.categoryAccountName ? await this.lookup.resolveAccount(realmId, plan, { id: input.categoryAccountId, name: input.categoryAccountName }, 'Source account') : null;
+    const category = input.categoryAccountId || input.categoryAccountName ? await this.lookup.resolveAccount(realmId, plan, { id: input.categoryAccountId, name: input.categoryAccountName }, 'Source account', undefined, 'categoryAccountId') : null;
     if (bank && DATE.test(input.date) && amount > 0) await this.dupCheck(realmId, plan, input, { entity: 'Deposit', accountField: 'DepositToAccountRef', accountId: bank.id, amount });
     const payload = bank && category
       ? {
@@ -138,7 +138,7 @@ export class QboWriteBankService {
 
   private async transfer(realmId: string, plan: Plan, input: BankMovementInput, bank: { id: string; name: string } | null, amount: number) {
     if (!input.transferDirection) plan.blocker('transferDirection ("out" of this account or "in" to it) is required for a transfer.');
-    const other = await this.lookup.resolveAccount(realmId, plan, { id: input.otherAccountId, name: input.otherAccountName }, 'Other account of the transfer', ['Bank', 'Credit Card', 'Other Current Asset', 'Other Current Liability', 'Long Term Liability']);
+    const other = await this.lookup.resolveAccount(realmId, plan, { id: input.otherAccountId, name: input.otherAccountName }, 'Other account of the transfer', ['Bank', 'Credit Card', 'Other Current Asset', 'Other Current Liability', 'Long Term Liability'], 'otherAccountId');
     if (bank && other && bank.id === other.id) plan.blocker('The two accounts of a transfer must be different.');
     if (bank && DATE.test(input.date) && amount > 0) {
       const found = await this.api.query(realmId, `select Id, TxnDate, Amount, FromAccountRef, ToAccountRef from Transfer where TxnDate >= '${addDays(input.date, -3)}' and TxnDate <= '${addDays(input.date, 3)}'`).catch(() => null);
